@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Калькулятор модульного дома</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0c10;--s1:#111520;--s2:#171c2b;--s3:#1e2438;
+  --border:#252d42;
+  --accent:#f5c842;--a2:#4af0b0;--a3:#ff6b6b;--a4:#4a9eff;
+  --text:#f0f4ff;--muted:#7a85a3;--dim:#3d4860;
+  --inp:#181e30;--inp-b:#2e3850;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{font-size:15px}
+body{background:var(--bg);color:var(--text);font-family:'Manrope',sans-serif;min-height:100vh}
+
+.hdr{
+  background:var(--s1);border-bottom:1px solid var(--border);
+  padding:14px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:3px;color:var(--accent);line-height:1}
+.logo em{color:var(--a2);font-style:normal}
+.logo-sub{font-family:'JetBrains Mono',monospace;font-size:.58rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-top:2px}
+.hdr-right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+.wrap{max-width:860px;margin:0 auto;padding:18px 14px 40px}
+
+/* CARDS */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:18px 18px;margin-bottom:16px}
+.card-title{
+  font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:2px;
+  color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:8px;
+}
+.card-title .num{
+  background:var(--accent);color:#111;
+  font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:700;
+  width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+
+/* GRID */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media(max-width:520px){.grid3{grid-template-columns:1fr}}
+
+/* FIELD */
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-family:'JetBrains Mono',monospace;font-size:.6rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+.field input[type=number],.field input[type=text],.field select{
+  background:var(--inp);border:1px solid var(--inp-b);border-radius:7px;
+  color:var(--text);font-family:'Manrope',sans-serif;font-size:.9rem;font-weight:600;
+  padding:9px 12px;outline:none;width:100%;
+  transition:border-color .15s,box-shadow .15s;
+}
+.field input[type=number]{font-family:'JetBrains Mono',monospace;font-size:.95rem;color:#ffe97a;font-weight:700}
+.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(245,200,66,.12)}
+.field select{cursor:pointer;color:#b0c8ff;font-weight:600}
+.field input::placeholder{color:var(--dim);font-weight:400}
+
+/* TOGGLE */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.toggle-row:last-child{border-bottom:none}
+.toggle-label{font-size:.88rem;font-weight:600;color:var(--text)}
+.toggle-sub{font-size:.72rem;color:var(--muted);margin-top:1px}
+.toggle{display:flex;gap:0;border-radius:7px;overflow:hidden;border:1px solid var(--border);flex-shrink:0}
+.tgl-btn{
+  padding:7px 14px;background:var(--s3);border:none;cursor:pointer;
+  font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:700;
+  letter-spacing:.5px;color:var(--muted);transition:all .15s;white-space:nowrap;
+}
+.tgl-btn.active-yes{background:var(--a2);color:#000}
+.tgl-btn.active-no{background:var(--a3);color:#fff}
+.tgl-btn:hover{opacity:.85}
+
+/* SUB-ROW (appears when toggled) */
+.sub-row{display:none;margin-top:10px;padding:10px 14px;background:var(--s2);border-radius:8px;border:1px solid var(--border)}
+.sub-row.open{display:block}
+.sub-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:400px){.sub-grid{grid-template-columns:1fr}}
+
+/* RESULT PANEL */
+.result-panel{
+  position:sticky;bottom:0;z-index:100;
+  background:var(--s1);border-top:2px solid var(--accent);
+  padding:14px 18px;
+}
+.result-inner{max-width:860px;margin:0 auto;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.res-block{display:flex;flex-direction:column;gap:2px}
+.res-label{font-family:'JetBrains Mono',monospace;font-size:.55rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.res-val{font-family:'JetBrains Mono',monospace;font-size:1.15rem;font-weight:700}
+.res-val.cash{color:var(--accent)}
+.res-val.mort{color:var(--a2)}
+.res-val.cost{color:var(--a3);font-size:.95rem}
+.vdiv{width:1px;height:36px;background:var(--border);flex-shrink:0}
+
+/* DETAIL TABLE */
+.dtable{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:10px}
+.dtable tr{border-bottom:1px solid var(--border)}
+.dtable tr:last-child{border-bottom:none}
+.dtable td{padding:6px 8px;vertical-align:middle}
+.dtable .dn{color:var(--muted);font-size:.8rem}
+.dtable .dv{font-family:'JetBrains Mono',monospace;font-weight:700;text-align:right;color:var(--text);white-space:nowrap}
+.dtable .dt{font-weight:700;color:var(--accent)}
+.dtable .dtv{font-family:'JetBrains Mono',monospace;font-weight:800;text-align:right;color:var(--accent);font-size:1rem}
+
+/* BUTTONS */
+.btn{padding:9px 18px;border:none;border-radius:7px;font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:700;cursor:pointer;letter-spacing:.8px;text-transform:uppercase;transition:all .15s}
+.btn-y{background:var(--accent);color:#111}.btn-y:hover{background:#ffd94d}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm{padding:6px 12px;font-size:.62rem}
+
+/* CATEGORY PILLS */
+.cat-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.cpill{
+  padding:7px 16px;border-radius:30px;font-family:'JetBrains Mono',monospace;
+  font-size:.7rem;font-weight:700;letter-spacing:1px;cursor:pointer;
+  border:2px solid transparent;background:var(--s2);color:var(--muted);transition:all .15s;
+}
+.cpill.c-std{border-color:#7a85a3}.cpill.c-opt{border-color:#4a9eff}.cpill.c-lux{border-color:#c77dff}
+.cpill.active.c-std{background:#7a85a3;color:#000}
+.cpill.active.c-opt{background:#4a9eff;color:#000}
+.cpill.active.c-lux{background:#c77dff;color:#000}
+
+/* WARN */
+.warn{background:rgba(255,107,107,.1);border:1px solid var(--a3);border-radius:6px;padding:8px 12px;font-size:.78rem;color:var(--a3);margin-top:8px;display:none}
+.warn.show{display:block}
+
+/* CLIENT INFO */
+.client-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.client-grid{grid-template-columns:1fr}}
+
+@media print{
+  .result-panel,.hdr .hdr-right{display:none!important}
+  body{background:#fff;color:#000}
+  .card{background:#fff;border:1px solid #ddd;break-inside:avoid}
+  .card-title{color:#333}
+  .res-val,.dtable .dv,.dtable .dtv{color:#000!important}
+}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <div class="logo">LUXURY<em>HOUSE</em></div>
+    <div class="logo-sub">Калькулятор стоимости модульного дома</div>
+  </div>
+  <div class="hdr-right">
+    <button class="btn btn-ghost btn-sm" onclick="resetAll()">↺ Сбросить</button>
+    <button class="btn btn-y btn-sm" onclick="downloadSelf()">⬇ Скачать файл</button>
+    <button class="btn btn-ghost btn-sm" onclick="window.print()">⎙ Печать</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- КЛИЕНТ -->
+<div class="card">
+  <div class="card-title"><span class="num">i</span> Данные клиента</div>
+  <div class="client-grid">
+    <div class="field"><label>Заказчик (ФИО)</label><input type="text" id="cl-name" placeholder="Иванов Иван Иванович"></div>
+    <div class="field"><label>Телефон</label><input type="text" id="cl-phone" placeholder="+7 (___) ___-__-__"></div>
+    <div class="field"><label>Адрес объекта</label><input type="text" id="cl-addr" placeholder="Город, улица, участок"></div>
+    <div class="field"><label>Менеджер</label><input type="text" id="cl-mgr" placeholder="Имя менеджера"></div>
+  </div>
+</div>
+
+<!-- 1. ОСНОВНЫЕ ПАРАМЕТРЫ -->
+<div class="card">
+  <div class="card-title"><span class="num">1</span> Основные параметры дома</div>
+
+  <div class="field" style="margin-bottom:14px">
+    <label>Площадь дома S м² (по внешнему контуру)</label>
+    <input type="number" id="area" min="10" max="120" step="1" placeholder="напр. 36" oninput="calc()">
+    <div class="warn" id="warn-area">Введите площадь от 10 до 120 м²</div>
+  </div>
+
+  <div class="field" style="margin-bottom:14px">
+    <label>Комплектация</label>
+    <div class="cat-pills">
+      <div class="cpill c-std active" onclick="setCat('СТАНДАРТНАЯ',this)">Стандарт</div>
+      <div class="cpill c-opt" onclick="setCat('ОПТИМАЛЬНАЯ',this)">Оптимальная</div>
+      <div class="cpill c-lux" onclick="setCat('LUXURY',this)">LUXURY</div>
+    </div>
+  </div>
+
+  <!-- ТЕРРАСА -->
+  <div class="toggle-row">
+    <div>
+      <div class="toggle-label">🏡 Терраса</div>
+      <div class="toggle-sub">Открытая или закрытая с крышей</div>
+    </div>
+    <div class="toggle">
+      <button class="tgl-btn" onclick="toggle('terrace','yes',this)">ДА</button>
+      <button class="tgl-btn active-no" onclick="toggle('terrace','no',this)">НЕТ</button>
+    </div>
+  </div>
+  <div class="sub-row" id="sub-terrace">
+    <div class="sub-grid">
+      <div class="field">
+        <label>Тип террасы</label>
+        <select id="terrace-type" onchange="calc()">
+          <option value="open">Открытая</option>
+          <option value="roofed">С крышей / закрытая</option>
+          <option value="permanent">Постоянная (60 000 ₽)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Площадь террасы м²</label>
+        <input type="number" id="terrace-area" min="1" step="1" placeholder="12" oninput="calc()">
+      </div>
+    </div>
+  </div>
+
+  <!-- НАВЕС -->
+  <div class="toggle-row">
+    <div>
+      <div class="toggle-label">🏗 Навес / хозблок</div>
+      <div class="toggle-sub">6 000 ₽ за м²</div>
+    </div>
+    <div class="toggle">
+      <button class="tgl-btn" onclick="toggle('shed','yes',this)">ДА</button>
+      <button class="tgl-btn active-no" onclick="toggle('shed','no',this)">НЕТ</button>
+    </div>
+  </div>
+  <div class="sub-row" id="sub-shed">
+    <div class="field"><label>Площадь навеса м²</label><input type="number" id="shed-area" min="1" step="1" placeholder="10" oninput="calc()"></div>
+  </div>
+
+  <!-- СВАИ -->
+  <div class="toggle-row">
+    <div>
+      <div class="toggle-label">🔩 Сваи</div>
+      <div class="toggle-sub">7 000 ₽ за сваю, кол-во зависит от площади</div>
+    </div>
+    <div class="toggle">
+      <button class="tgl-btn" onclick="toggle('piles','yes',this)">ДА</button>
+      <button class="tgl-btn active-no" onclick="toggle('piles','no',this)">НЕТ</button>
+    </div>
+  </div>
+  <div class="sub-row" id="sub-piles" style="display:none" id="sub-piles">
+    <div class="field"><label>Кол-во свай (авто или вручную)</label><input type="number" id="piles-count" min="1" step="1" placeholder="авто" oninput="calc()"></div>
+    <div style="font-size:.72rem;color:var(--muted);margin-top:6px" id="piles-auto-info"></div>
+  </div>
+</div>
+
+<!-- 2. ИНЖЕНЕРНЫЕ КОММУНИКАЦИИ -->
+<div class="card">
+  <div class="card-title"><span class="num">2</span> Инженерные коммуникации</div>
+
+  <!-- СЕПТИК -->
+  <div class="toggle-row">
+    <div><div class="toggle-label">🪣 Септик</div><div class="toggle-sub">38 000 / 44 000 ₽ за кольцо</div></div>
+    <div class="toggle">
+      <button class="tgl-btn" onclick="toggle('septic','yes',this)">ДА</button>
+      <button class="tgl-btn active-no" onclick="toggle('septic','no',this)">НЕТ</button>
+    </div>
+  </div>
+  <div class="sub-row" id="sub-septic">
+    <div class="field">
+      <label>Количество колец</label>
+      <select id="septic-rings" onchange="calc()">
+        <option value="1">1 кольцо — 38 000 ₽</option>
+        <option value="2" selected>2 кольца — 44 000 ₽</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- КАНАЛИЗАЦИЯ -->
+  <div class="toggle-row">
+    <div><div class="toggle-label">🚿 Внешняя канализация</div><div class="toggle-sub">1 800 ₽ за метр</div></div>
+    <div class="toggle">
+      <button class="tgl-btn" onclick="toggle('sewer','yes',this)">ДА</button>
+      <button class="tgl-btn active-no" onclick="toggle('sewer','no',this)">НЕТ</button>
+    </div>
+  </div>
+  <div class="sub-row" id="sub-sewer">
+    <div class="field"><label>Длина трубы м</label><input type="number" id="sewer-len" min="1" step="1" placeholder="10" oninput="calc()"></div>
+  </div>
+
+  <!-- СКВАЖИНА -->
+  <div class="toggle-row">
+    <div><div class="toggle-label">💧 Скважина с насосом</div><div class="toggle-sub">7 000 ₽ за метр</div></div>
+    <div class="toggle">
+      <button class="tgl-btn" onclick="toggle('well','yes',this)">ДА</button>
+      <button class="tgl-btn active-no" onclick="toggle('well','no',this)">НЕТ</button>
+    </div>
+  </div>
+  <div class="sub-row" id="sub-well">
+    <div class="field"><label>Глубина м</label><input type="number" id="well-depth" min="1" step="1" placeholder="20" oninput="calc()"></div>
+  </div>
+
+  <!-- КЕССОН -->
+  <div class="toggle-row">
+    <div><div class="toggle-label">🏺 Кессон</div><div class="toggle-sub">23 000 ₽ за шт</div></div>
+    <div class="toggle">
+      <button class="tgl-btn" onclick="toggle('caisson','yes',this)">ДА</button>
+      <button class="tgl-btn active-no" onclick="toggle('caisson','no',this)">НЕТ</button>
+    </div>
+  </div>
+  <div class="sub-row" id="sub-caisson">
+    <div class="field"><label>Количество шт</label><input type="number" id="caisson-qty" min="1" step="1" placeholder="1" oninput="calc()"></div>
+  </div>
+
+  <!-- ЭЛЕКТРИЧЕСТВО -->
+  <div class="toggle-row">
+    <div><div class="toggle-label">⚡ Подключение к электричеству</div><div class="toggle-sub">2 500 ₽ за метр</div></div>
+    <div class="toggle">
+      <button class="tgl-btn" onclick="toggle('electric','yes',this)">ДА</button>
+      <button class="tgl-btn active-no" onclick="toggle('electric','no',this)">НЕТ</button>
+    </div>
+  </div>
+  <div class="sub-row" id="sub-electric">
+    <div class="field"><label>Длина м</label><input type="number" id="electric-len" min="1" step="1" placeholder="15" oninput="calc()"></div>
+  </div>
+</div>
+
+<!-- 3. ДОПОЛНИТЕЛЬНО -->
+<div class="card">
+  <div class="card-title"><span class="num">3</span> Дополнительные услуги</div>
+
+  <!-- УТЕПЛЕНИЕ -->
+  <div class="toggle-row">
+    <div><div class="toggle-label">🧱 Дополнительное утепление (+50 мм)</div><div class="toggle-sub">+7% к стоимости дома</div></div>
+    <div class="toggle">
+      <button class="tgl-btn" onclick="toggle('insulation','yes',this)">ДА</button>
+      <button class="tgl-btn active-no" onclick="toggle('insulation','no',this)">НЕТ</button>
+    </div>
+  </div>
+
+  <!-- ТЁПЛЫЕ ПОЛЫ -->
+  <div class="toggle-row">
+    <div><div class="toggle-label">🌡 Тёплые полы / стяжка</div><div class="toggle-sub">Сухая 3 200 ₽/м² или бетонная 4 500 ₽/м²</div></div>
+    <div class="toggle">
+      <button class="tgl-btn" onclick="toggle('floor','yes',this)">ДА</button>
+      <button class="tgl-btn active-no" onclick="toggle('floor','no',this)">НЕТ</button>
+    </div>
+  </div>
+  <div class="sub-row" id="sub-floor">
+    <div class="field">
+      <label>Тип стяжки</label>
+      <select id="floor-type" onchange="calc()">
+        <option value="dry">Сухая стяжка — 3 200 ₽/м²</option>
+        <option value="concrete">Бетонная стяжка — 4 500 ₽/м²</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- 4. ФОРМА ОПЛАТЫ -->
+<div class="card">
+  <div class="card-title"><span class="num">4</span> Форма оплаты</div>
+  <div class="toggle" style="width:fit-content">
+    <button class="tgl-btn active-yes" id="pay-cash" onclick="setPayment('cash')">💵 Наличные</button>
+    <button class="tgl-btn" id="pay-mort" onclick="setPayment('mortgage')">🏦 Ипотека</button>
+  </div>
+</div>
+
+<!-- ДЕТАЛИЗАЦИЯ -->
+<div class="card">
+  <div class="card-title"><span class="num">✓</span> Детализация стоимости</div>
+  <table class="dtable" id="detail-table">
+    <tbody id="detail-body"></tbody>
+  </table>
+</div>
+
+</div><!-- /wrap -->
+
+<!-- ИТОГ STICKY -->
+<div class="result-panel">
+  <div class="result-inner">
+    <div class="res-block">
+      <div class="res-label">Себестоимость</div>
+      <div class="res-val cost" id="res-cost">—</div>
+    </div>
+    <div class="vdiv"></div>
+    <div class="res-block">
+      <div class="res-label" id="res-main-label">Стоимость (наличные)</div>
+      <div class="res-val cash" id="res-main">—</div>
+    </div>
+    <div class="vdiv"></div>
+    <div class="res-block">
+      <div class="res-label">Маржа</div>
+      <div class="res-val" style="color:var(--a4)" id="res-margin">—</div>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm" onclick="window.print()">⎙ PDF</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══ СПРАВОЧНИК (из Excel) ═══
+const REF = {
+  // Базовая стоимость 1 кв м для стандарта
+  BASE_COST_PER_SQM: (s) => {
+    if (s <= 30) return Math.round(170000 + 55333.333333 * s);
+    return Math.round(1130000 + 23333.333333 * s);
+  },
+  // Оптимальная надбавка
+  OPT_BONUS: (s) => {
+    if (s <= 25) return 70000;
+    if (s <= 60) return 100000;
+    return 120000;
+  },
+  // Терраса открытая: 4500/м²
+  TERRACE_OPEN_SQM: 4500,
+  // Терраса закрытая: 7300/м²
+  TERRACE_ROOFED_SQM: 7300,
+  // Терраса постоянная фикс
+  TERRACE_PERMANENT: 60000,
+  // Навес/хозблок
+  SHED_SQM: 6000,
+  // Сваи
+  PILE_PRICE: 7000,
+  pileDivisor: (s) => {
+    if (s >= 10 && s < 25)  return 1.8;
+    if (s >= 25 && s < 46)  return 2.3;
+    return 3.5;
+  },
+  // Септик
+  SEPTIC: { 1: 38000, 2: 44000 },
+  // Внешняя канализация
+  SEWER_PER_M: 1800,
+  // Скважина
+  WELL_PER_M: 7000,
+  // Кессон
+  CAISSON_PRICE: 23000,
+  // Электричество
+  ELECTRIC_PER_M: 2500,
+  // Стяжка
+  FLOOR_DRY: 3200,
+  FLOOR_CONCRETE: 4500,
+  // Коэффициенты
+  COEF_CASH_SMALL: 1.7,   // до 19 кв, наличные (к себесу)
+  COEF_CASH_MID:   1.65,  // 20-55 кв, наличные
+  COEF_CASH_LARGE: 1.6,   // >55 кв, наличные
+  COEF_MORTGAGE:   1.13,  // ипотека (к наличным)
+  COEF_LUX_CASH:   1.12,  // luxury наличные (к наличным с сант)
+  COEF_LUX_MORT:   1.13,  // luxury ипотека (к luxury наличным)
+  COEF_INSULATION: 0.07,  // утепление +7%
+  COEF_LUX_COST:   1.2,   // luxury к себесу
+};
+
+// ═══ STATE ═══
+let state = {
+  area: 0,
+  cat: 'СТАНДАРТНАЯ',
+  payment: 'cash',
+  terrace: false, terraceType: 'open', terraceArea: 0,
+  shed: false, shedArea: 0,
+  piles: false, pilesCount: 0,
+  septic: false, septicRings: 2,
+  sewer: false, sewerLen: 0,
+  well: false, wellDepth: 0,
+  caisson: false, caissonQty: 1,
+  electric: false, electricLen: 0,
+  insulation: false,
+  floor: false, floorType: 'dry',
+};
+
+// ═══ CALC ═══
+function calc() {
+  readInputs();
+  const s = state.area;
+  if (!s || s < 10 || s > 120) {
+    document.getElementById('warn-area').classList.toggle('show', !!s && (s < 10 || s > 120));
+    clearResults();
+    return;
+  }
+  document.getElementById('warn-area').classList.remove('show');
+
+  const details = [];
+  let totalCost = 0;
+
+  // 1. Базовая стоимость дома
+  let baseStandart = REF.BASE_COST_PER_SQM(s);
+  let baseOptimal  = baseStandart + REF.OPT_BONUS(s);
+  let baseLuxury   = baseStandart + (baseStandart * 0.30);
+  let houseBase;
+  if (state.cat === 'СТАНДАРТНАЯ') houseBase = baseStandart;
+  else if (state.cat === 'ОПТИМАЛЬНАЯ') houseBase = baseOptimal;
+  else houseBase = baseLuxury;
+
+  details.push({ name: `Стоимость дома базовая (${state.cat})`, val: houseBase });
+  totalCost += houseBase;
+
+  // Утепление +7%
+  if (state.insulation) {
+    const ins = Math.round(houseBase * REF.COEF_INSULATION);
+    details.push({ name: 'Дополнительное утепление +50мм (+7%)', val: ins });
+    totalCost += ins;
+  }
+
+  // 2. Терраса
+  if (state.terrace) {
+    let tv = 0;
+    if (state.terraceType === 'open') {
+      tv = (state.terraceArea || 0) * REF.TERRACE_OPEN_SQM;
+      details.push({ name: `Терраса открытая (${state.terraceArea || 0} м² × 4 500 ₽)`, val: tv });
+    } else if (state.terraceType === 'roofed') {
+      tv = (state.terraceArea || 0) * REF.TERRACE_ROOFED_SQM;
+      details.push({ name: `Терраса с крышей (${state.terraceArea || 0} м² × 7 300 ₽)`, val: tv });
+    } else {
+      tv = REF.TERRACE_PERMANENT;
+      details.push({ name: 'Терраса постоянная (фикс.)', val: tv });
+    }
+    totalCost += tv;
+  }
+
+  // 3. Навес
+  if (state.shed && state.shedArea > 0) {
+    const sv = state.shedArea * REF.SHED_SQM;
+    details.push({ name: `Навес/хозблок (${state.shedArea} м² × 6 000 ₽)`, val: sv });
+    totalCost += sv;
+  }
+
+  // 4. Сваи (авто расчёт кол-ва)
+  if (state.piles) {
+    let pCount = state.pilesCount > 0 ? state.pilesCount : Math.ceil(s / REF.pileDivisor(s));
+    // show auto info
+    const autoInfo = document.getElementById('piles-auto-info');
+    if (!state.pilesCount) {
+      autoInfo.textContent = `Авто: ${s} м² ÷ ${REF.pileDivisor(s)} = ~${pCount} свай`;
+    } else {
+      autoInfo.textContent = '';
+    }
+    const pv = pCount * REF.PILE_PRICE;
+    details.push({ name: `Сваи (${pCount} шт × 7 000 ₽)`, val: pv });
+    totalCost += pv;
+  }
+
+  // 5. Септик
+  if (state.septic) {
+    const sv = REF.SEPTIC[state.septicRings] || 0;
+    details.push({ name: `Септик (${state.septicRings} кольца)`, val: sv });
+    totalCost += sv;
+  }
+
+  // 6. Канализация
+  if (state.sewer && state.sewerLen > 0) {
+    const sv = state.sewerLen * REF.SEWER_PER_M;
+    details.push({ name: `Внешняя канализация (${state.sewerLen} м × 1 800 ₽)`, val: sv });
+    totalCost += sv;
+  }
+
+  // 7. Скважина
+  if (state.well && state.wellDepth > 0) {
+    const wv = state.wellDepth * REF.WELL_PER_M;
+    details.push({ name: `Скважина с насосом (${state.wellDepth} м × 7 000 ₽)`, val: wv });
+    totalCost += wv;
+  }
+
+  // 8. Кессон
+  if (state.caisson && state.caissonQty > 0) {
+    const cv = state.caissonQty * REF.CAISSON_PRICE;
+    details.push({ name: `Кессон (${state.caissonQty} шт × 23 000 ₽)`, val: cv });
+    totalCost += cv;
+  }
+
+  // 9. Электричество
+  if (state.electric && state.electricLen > 0) {
+    const ev = state.electricLen * REF.ELECTRIC_PER_M;
+    details.push({ name: `Подключение к эл-ву (${state.electricLen} м × 2 500 ₽)`, val: ev });
+    totalCost += ev;
+  }
+
+  // 10. Тёплые полы
+  if (state.floor) {
+    const warmArea = s * 0.87; // тёплый контур = S * (1 - 13%)
+    const pricePerM = state.floorType === 'dry' ? REF.FLOOR_DRY : REF.FLOOR_CONCRETE;
+    const fv = Math.round(warmArea * pricePerM);
+    details.push({ name: `Тёплые полы/стяжка (${warmArea.toFixed(1)} м² × ${pricePerM.toLocaleString('ru-RU')} ₽)`, val: fv });
+    totalCost += fv;
+  }
+
+  // ИТОГО СЕБЕСТОИМОСТЬ
+  details.push({ name: 'ОБЩАЯ СЕБЕСТОИМОСТЬ', val: totalCost, total: true });
+
+  // ЦЕНА ДЛЯ КЛИЕНТА
+  let cashCoef;
+  if (s <= 19)      cashCoef = REF.COEF_CASH_SMALL;
+  else if (s <= 55) cashCoef = REF.COEF_CASH_MID;
+  else              cashCoef = REF.COEF_CASH_LARGE;
+
+  // Формула из Excel: динамический коэф от суммы
+  const cashPrice = Math.round(totalCost * (1 + (
+    totalCost <= 1500000 ? 75 :
+    totalCost >= 4000000 ? 60 :
+    75 - (15 * (totalCost - 1500000) / 2500000)
+  ) / 100));
+
+  let clientCash, clientMort;
+  if (state.cat === 'LUXURY') {
+    clientCash = Math.round(cashPrice * REF.COEF_LUX_CASH);
+    clientMort = Math.round(clientCash * REF.COEF_LUX_MORT);
+  } else {
+    clientCash = cashPrice;
+    clientMort = Math.round(cashPrice * REF.COEF_MORTGAGE);
+  }
+
+  const marginRub  = state.payment === 'cash' ? clientCash - totalCost : clientMort - totalCost;
+  const marginPct  = totalCost > 0 ? Math.round(marginRub / clientCash * 100) : 0;
+  const finalPrice = state.payment === 'cash' ? clientCash : clientMort;
+
+  details.push({ name: 'Цена для клиента (наличные)', val: clientCash, highlight: 'cash' });
+  details.push({ name: 'Цена для клиента (ипотека)',  val: clientMort, highlight: 'mort' });
+
+  // RENDER
+  renderDetails(details);
+
+  document.getElementById('res-cost').textContent   = fmtR(totalCost);
+  document.getElementById('res-main').textContent   = fmtR(finalPrice);
+  document.getElementById('res-margin').textContent = `${fmtR(marginRub)} (${marginPct}%)`;
+  document.getElementById('res-main-label').textContent =
+    state.payment === 'cash' ? 'Стоимость (наличные)' : 'Стоимость (ипотека)';
+  document.getElementById('res-main').className = 'res-val ' + (state.payment === 'cash' ? 'cash' : 'mort');
+}
+
+function renderDetails(items) {
+  const tbody = document.getElementById('detail-body');
+  tbody.innerHTML = items.map(it => {
+    if (it.total) return `
+      <tr style="border-top:2px solid var(--border);background:var(--s2)">
+        <td class="dt">${it.name}</td>
+        <td class="dtv">${fmtR(it.val)}</td>
+      </tr>`;
+    const cls = it.highlight === 'cash' ? 'color:var(--accent);font-weight:700' :
+                it.highlight === 'mort' ? 'color:var(--a2);font-weight:700' : '';
+    return `
+      <tr>
+        <td class="dn">${it.name}</td>
+        <td class="dv" style="${cls}">${fmtR(it.val)}</td>
+      </tr>`;
+  }).join('');
+}
+
+function fmtR(n) {
+  if (!n && n !== 0) return '—';
+  return Math.round(n).toLocaleString('ru-RU') + ' ₽';
+}
+
+function clearResults() {
+  document.getElementById('res-cost').textContent = '—';
+  document.getElementById('res-main').textContent = '—';
+  document.getElementById('res-margin').textContent = '—';
+  document.getElementById('detail-body').innerHTML = '';
+}
+
+// ═══ UI HELPERS ═══
+function readInputs() {
+  state.area         = parseFloat(document.getElementById('area').value) || 0;
+  state.terraceType  = document.getElementById('terrace-type').value;
+  state.terraceArea  = parseFloat(document.getElementById('terrace-area').value) || 0;
+  state.shedArea     = parseFloat(document.getElementById('shed-area').value) || 0;
+  state.pilesCount   = parseFloat(document.getElementById('piles-count').value) || 0;
+  state.septicRings  = parseInt(document.getElementById('septic-rings').value) || 2;
+  state.sewerLen     = parseFloat(document.getElementById('sewer-len').value) || 0;
+  state.wellDepth    = parseFloat(document.getElementById('well-depth').value) || 0;
+  state.caissonQty   = parseFloat(document.getElementById('caisson-qty').value) || 1;
+  state.electricLen  = parseFloat(document.getElementById('electric-len').value) || 0;
+  state.floorType    = document.getElementById('floor-type').value;
+}
+
+function toggle(key, val, btn) {
+  state[key] = val === 'yes';
+  // update buttons
+  const siblings = btn.parentNode.querySelectorAll('.tgl-btn');
+  siblings.forEach(b => { b.classList.remove('active-yes','active-no'); });
+  btn.classList.add(val === 'yes' ? 'active-yes' : 'active-no');
+  // show/hide sub-row
+  const sub = document.getElementById('sub-' + key);
+  if (sub) sub.classList.toggle('open', state[key]);
+  calc();
+}
+
+function setCat(cat, el) {
+  state.cat = cat;
+  document.querySelectorAll('.cpill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  calc();
+}
+
+function setPayment(type) {
+  state.payment = type;
+  document.getElementById('pay-cash').classList.toggle('active-yes', type === 'cash');
+  document.getElementById('pay-cash').classList.toggle('tgl-btn', true);
+  document.getElementById('pay-mort').classList.toggle('active-yes', type === 'mortgage');
+  calc();
+}
+
+function resetAll() {
+  if (!confirm('Сбросить все данные?')) return;
+  location.reload();
+}
+
+// init
+calc();
+
+// ═══ СКАЧАТЬ СЕБЯ ═══
+function downloadSelf() {
+  const html = document.documentElement.outerHTML;
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Калькулятор_модульного_дома.html';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+}
+</script>
+</body>
+</html>
